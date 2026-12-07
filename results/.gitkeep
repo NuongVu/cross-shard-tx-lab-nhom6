@@ -1,2 +1,10 @@
 (cd coordinator && go mod tidy)
 docker compose up -d --build
+
+for i in 0 1 2 3; do
+  PGPASSWORD=lab_password psql -h 127.0.0.1 -p $((5432+i)) -U lab_user -d bank_shard_$i \
+    -v shard_id=$i -v num_shards=4 -f sql/02_seed_accounts.sql
+done
+
+chmod +x scripts/fault_inject.sh scripts/run_all_scenarios.sh
+bash scripts/run_all_scenarios.sh
