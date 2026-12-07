@@ -1,0 +1,83 @@
+services:
+  shard-0:
+    image: postgres:16-alpine
+    container_name: shard-0
+    environment:
+      POSTGRES_DB: bank_shard_0
+      POSTGRES_USER: lab_user
+      POSTGRES_PASSWORD: lab_password
+    command: >
+      postgres -c max_prepared_transactions=200
+               -c shared_buffers=256MB
+               -c wal_level=replica
+    ports:
+      - "5432:5432"
+    networks:
+      - shard_net
+
+  shard-1:
+    image: postgres:16-alpine
+    container_name: shard-1
+    environment:
+      POSTGRES_DB: bank_shard_1
+      POSTGRES_USER: lab_user
+      POSTGRES_PASSWORD: lab_password
+    command: >
+      postgres -c max_prepared_transactions=200
+               -c shared_buffers=256MB
+               -c wal_level=replica
+    ports:
+      - "5433:5432"
+    networks:
+      - shard_net
+
+  shard-2:
+    image: postgres:16-alpine
+    container_name: shard-2
+    environment:
+      POSTGRES_DB: bank_shard_2
+      POSTGRES_USER: lab_user
+      POSTGRES_PASSWORD: lab_password
+    command: >
+      postgres -c max_prepared_transactions=200
+               -c shared_buffers=256MB
+               -c wal_level=replica
+    ports:
+      - "5434:5432"
+    networks:
+      - shard_net
+
+  shard-3:
+    image: postgres:16-alpine
+    container_name: shard-3
+    environment:
+      POSTGRES_DB: bank_shard_3
+      POSTGRES_USER: lab_user
+      POSTGRES_PASSWORD: lab_password
+    command: >
+      postgres -c max_prepared_transactions=200
+               -c shared_buffers=256MB
+               -c wal_level=replica
+    ports:
+      - "5435:5432"
+    networks:
+      - shard_net
+
+  coordinator:
+    build: ./coordinator
+    container_name: tx-coordinator
+    environment:
+      SHARD_DSNS: "postgres://lab_user:lab_password@shard-0:5432/bank_shard_0?sslmode=disable,postgres://lab_user:lab_password@shard-1:5432/bank_shard_1?sslmode=disable,postgres://lab_user:lab_password@shard-2:5432/bank_shard_2?sslmode=disable,postgres://lab_user:lab_password@shard-3:5432/bank_shard_3?sslmode=disable"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - shard-0
+      - shard-1
+      - shard-2
+      - shard-3
+    networks:
+      - shard_net
+
+networks:
+  shard_net:
+    driver: bridge
